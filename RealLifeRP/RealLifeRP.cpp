@@ -71,7 +71,6 @@ namespace shv {
 }
 
 #define WAIT(ms) shv::wait(ms)
-
 namespace UI {
     static void SET_TEXT_FONT(int f) { shv::invoke<void>(0x66E0276CC5F6B9DAULL, f); }
     static void SET_TEXT_SCALE(float a, float b) { shv::invoke<void>(0x07C837F9A01C34C9ULL, a, b); }
@@ -295,7 +294,9 @@ static void DrawHUDAndTags() {
 }
 static void CheckVehicleDestroyed() {
     if (g_ActiveVeh != 0 && !g_ActivePlate.empty() && (!ENTITY::DOES_ENTITY_EXIST(g_ActiveVeh) || ENTITY::IS_ENTITY_DEAD(g_ActiveVeh))) {
-        SendServerJson("{\"cmd\":\"MARK_IMPOUND\",\"player_id\":\"" + g_PlayerId + "\",\"plate\":\"" + g_ActivePlate + "\",\"reason\":\"destroyed\"}");
+        std::string req = std::string(R"({"cmd":"MARK_IMPOUND","player_id":")") + g_PlayerId +
+            R"(","plate":")" + g_ActivePlate + R"(","reason":"destroyed"})";
+        SendServerJson(req);
         Notify("Otomobil taqiyawa - nerdra bo Impound!");
         g_ActiveVeh = 0;
         g_ActivePlate.clear();
@@ -316,8 +317,9 @@ static void DrawDealershipMenu() {
     if (GetAsyncKeyState(VK_UP) & 1) g_MenuIndex = (g_MenuIndex == 0) ? g_Catalog.size() - 1 : g_MenuIndex - 1;
     else if (GetAsyncKeyState(VK_DOWN) & 1) g_MenuIndex = (g_MenuIndex + 1) % g_Catalog.size();
     else if (GetAsyncKeyState(VK_RETURN) & 1) {
-        std::string res = SendServerJson("{\"cmd\":\"BUY_CAR\",\"player_id\":\"" + g_PlayerId + "\",\"model\":\"" + cur.model + "\"}");
-        if (res.find("\"ok\": true") != std::string::npos || res.find("\"ok\":true") != std::string::npos) {
+        std::string req = std::string(R"({"cmd":"BUY_CAR","player_id":")") + g_PlayerId + R"(","model":")" + cur.model + R"("})";
+        std::string res = SendServerJson(req);
+        if (res.find(R"("ok": true)") != std::string::npos || res.find(R"("ok":true)") != std::string::npos) {
             g_Cash = ExtractJsonInt(res, "cash", g_Cash - cur.price);
             std::string plate = ExtractJsonString(res, "plate");
             g_ActiveVeh = SpawnModelAt(cur.model, plate, FindFreeSlot(g_Parkings[0]));
@@ -333,39 +335,43 @@ void ScriptMain() {
         if (!g_Joined) {
             GRAPHICS::DRAW_RECT(0.5f, 0.5f, 0.36f, 0.16f, 10, 12, 18, 225);
             DrawText2D(0.5f, 0.445f, 0.50f, g_ServerName, 0, 210, 255, 255, true);
-DrawText2D(0.5f, 0.505f, 0.33f, "Nawe RP bnusa bo chwnazhurawa", 240, 240, 240, 255, true);
-if (!g_KeyboardOpen) {
-GAMEPLAY::DISPLAY_ONSCREEN_KEYBOARD(1, const_cast<char*>("FMMC_KEY_TIP8"), const_cast<char*>(""),
-const_cast<char*>(""), const_cast<char*>(""), const_cast<char*>(""), const_cast<char*>(""), 24);
-g_KeyboardOpen = true;
-} else {
-int st = GAMEPLAY::UPDATE_ONSCREEN_KEYBOARD();
-if (st == 1 || st == 2 || st == 3) {
-char* txt = (st == 1) ? GAMEPLAY::GET_ONSCREEN_KEYBOARD_RESULT() : nullptr;
-g_RPName = (txt && txt[0] != '\0') ? txt : "Citizen";
-g_PlayerId = std::to_string(NETWORK::NETWORK_PLAYER_INDEX_TO_INT(PLAYER::PLAYER_ID()) + 1);
-std::string res = SendServerJson("{"cmd":"JOIN","player_id":"" + g_PlayerId + "","name":"" + JsonEscape(g_RPName) + ""}");
-g_Cash = ExtractJsonInt(res, "cash", 30000);
-g_Joined = true;
-g_KeyboardOpen = false;
-}
-}
-WAIT(0);
-continue;
-}
-DrawHUDAndTags();
-CheckVehicleDestroyed();
-if (GetAsyncKeyState(VK_F6) & 1) { g_MenuOpen = !g_MenuOpen; g_MenuMode = 0; }
-if ((GetAsyncKeyState(VK_F7) & 1) && !g_ActivePlate.empty()) {
-std::string res = SendServerJson("{"cmd":"CLAIM_IMPOUND","player_id":"" + g_PlayerId + "","plate":"" + g_ActivePlate + ""}");
-if (res.find(""ok": true") != std::string::npos || res.find(""ok":true") != std::string::npos) {
-g_Cash = ExtractJsonInt(res, "cash", g_Cash);
-SlotPos impSlot = { g_ImpoundPos.x, g_ImpoundPos.y, g_ImpoundPos.z, 0.0f };
-g_ActiveVeh = SpawnModelAt(ExtractJsonString(res, "model"), g_ActivePlate, impSlot);
-Notify("Otomobil la Impound garandrayawa!");
-} else Notify("Impound amada niya yan parat tawaw niya");
-}
-if (g_MenuOpen && g_MenuMode == 0) DrawDealershipMenu();
-WAIT(0);
-}
+            DrawText2D(0.5f, 0.505f, 0.33f, "Nawe RP bnusa bo chwnazhurawa", 240, 240, 240, 255, true);
+            if (!g_KeyboardOpen) {
+                GAMEPLAY::DISPLAY_ONSCREEN_KEYBOARD(1, const_cast<char*>("FMMC_KEY_TIP8"), const_cast<char*>(""),
+                    const_cast<char*>(""), const_cast<char*>(""), const_cast<char*>(""), const_cast<char*>(""), 24);
+                g_KeyboardOpen = true;
+            } else {
+                int st = GAMEPLAY::UPDATE_ONSCREEN_KEYBOARD();
+                if (st == 1 || st == 2 || st == 3) {
+                    char* txt = (st == 1) ? GAMEPLAY::GET_ONSCREEN_KEYBOARD_RESULT() : nullptr;
+                    g_RPName = (txt && txt[0] != '\0') ? txt : "Citizen";
+                    g_PlayerId = std::to_string(NETWORK::NETWORK_PLAYER_INDEX_TO_INT(PLAYER::PLAYER_ID()) + 1);
+                    std::string joinJson = std::string(R"({"cmd":"JOIN","player_id":")") + g_PlayerId +
+                        R"(","name":")" + JsonEscape(g_RPName) + R"("})";
+                    std::string res = SendServerJson(joinJson);
+                    g_Cash = ExtractJsonInt(res, "cash", 30000);
+                    g_Joined = true;
+                    g_KeyboardOpen = false;
+                }
+            }
+            WAIT(0);
+            continue;
+        }
+        DrawHUDAndTags();
+        CheckVehicleDestroyed();
+        if (GetAsyncKeyState(VK_F6) & 1) { g_MenuOpen = !g_MenuOpen; g_MenuMode = 0; }
+        if ((GetAsyncKeyState(VK_F7) & 1) && !g_ActivePlate.empty()) {
+            std::string impJson = std::string(R"({"cmd":"CLAIM_IMPOUND","player_id":")") + g_PlayerId +
+                R"(","plate":")" + g_ActivePlate + R"("})";
+            std::string res = SendServerJson(impJson);
+            if (res.find(R"("ok": true)") != std::string::npos || res.find(R"("ok":true)") != std::string::npos) {
+                g_Cash = ExtractJsonInt(res, "cash", g_Cash);
+                SlotPos impSlot = { g_ImpoundPos.x, g_ImpoundPos.y, g_ImpoundPos.z, 0.0f };
+                g_ActiveVeh = SpawnModelAt(ExtractJsonString(res, "model"), g_ActivePlate, impSlot);
+                Notify("Otomobil la Impound garandrayawa!");
+            } else Notify("Impound amada niya yan parat tawaw niya");
+        }
+        if (g_MenuOpen && g_MenuMode == 0) DrawDealershipMenu();
+        WAIT(0);
+    }
 }
