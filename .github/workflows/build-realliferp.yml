@@ -1,0 +1,40 @@
+name: Build RealLifeRP (.asi)
+
+on:
+  push:
+    paths:
+      - "RealLifeRP/**"
+      - ".github/workflows/build-realliferp.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      SDK_DIR: third_party/ScriptHookV_SDK
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Compile RealLifeRP.asi
+        shell: cmd
+        run: |
+          if not exist out mkdir out
+          cl /nologo /LD /O2 /EHsc /std:c++17 ^
+            /I "%SDK_DIR%\inc" ^
+            RealLifeRP\RealLifeRP.cpp ^
+            /link /OUT:out\RealLifeRP.asi ^
+            "%SDK_DIR%\lib\ScriptHookV.lib" ws2_32.lib
+          if exist RealLifeRP\vehicles.txt copy /Y RealLifeRP\vehicles.txt out\vehicles.txt
+
+      - name: Upload RealLifeRP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealLifeRP-asi
+          path: out/*
