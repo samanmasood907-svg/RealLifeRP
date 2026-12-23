@@ -1,0 +1,21 @@
+Motorcycles,Bati 801,bati,45000
+Motorcycles,Hakuchou,hakuchou,115000
+Compacts,Blista,blista,25000
+Compacts,Issi,issi2,38000
+Sedans,Tailgater,tailgater,75000
+Sedans,Schafter V12,schafter3,210000
+Coupes,Zion,zion,95000
+Coupes,Felon GT,felon2,260000
+SUVs,Baller LE,baller3,240000
+SUVs,Dubsta,dubsta,320000
+Muscle,Dominator,dominator,145000
+Muscle,Gauntlet,gauntlet,165000
+Off-Road,Sandking XL,sandking,190000
+Off-Road,Insurgent,insurgent2,540000
+Sports,Elegy RH8,elegy2,420000
+Sports,Jester,jester,780000
+Sports,Massacro,massacro,950000
+Super,Zentorno,zentorno,2400000
+Super,Adder,adder,3500000
+Super,T20,t20,5800000
+Super,X80 Proto,prototipo,7900000
