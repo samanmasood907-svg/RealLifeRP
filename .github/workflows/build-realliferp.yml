@@ -10,8 +10,6 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    env:
-      SDK_DIR: third_party/ScriptHookV_SDK
 
     steps:
       - name: Checkout repository
@@ -26,11 +24,8 @@ jobs:
         shell: cmd
         run: |
           if not exist out mkdir out
-          cl /nologo /LD /O2 /EHsc /std:c++17 ^
-            /I "%SDK_DIR%\inc" ^
-            RealLifeRP\RealLifeRP.cpp ^
-            /link /OUT:out\RealLifeRP.asi ^
-            "%SDK_DIR%\lib\ScriptHookV.lib" ws2_32.lib
+          cl /nologo /LD /O2 /EHsc /std:c++17 RealLifeRP\RealLifeRP.cpp /link /OUT:out\RealLifeRP.asi ws2_32.lib user32.lib
+          if not exist out\RealLifeRP.asi exit /b 1
           if exist RealLifeRP\vehicles.txt copy /Y RealLifeRP\vehicles.txt out\vehicles.txt
 
       - name: Upload RealLifeRP Artifact
